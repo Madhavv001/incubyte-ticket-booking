@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import BookingModal from '../components/BookingModal';
 
 export default function Dashboard() {
   const [events, setEvents] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [selectedEvent, setSelectedEvent] = useState(null);
   const navigate = useNavigate();
   const token = localStorage.getItem('token');
 
@@ -44,6 +46,18 @@ export default function Dashboard() {
     }
   };
 
+  const refreshEvents = async () => {
+    try {
+      const res = await fetch('http://localhost:3000/api/events', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      setEvents(data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -55,9 +69,23 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-slate-50 p-8">
       <div className="max-w-6xl mx-auto space-y-8">
-        <div className="flex justify-between items-center">
+        {/* Updated Header with My Bookings Button */}
+        <div className="flex justify-between items-center gap-4">
           <h1 className="text-3xl font-bold text-slate-800">Upcoming Events</h1>
-          <button onClick={handleLogout} className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600">Logout</button>
+          <div className="flex gap-3">
+            <button 
+              onClick={() => navigate('/my-bookings')} 
+              className="bg-slate-700 text-white px-4 py-2 rounded-lg hover:bg-slate-800 transition"
+            >
+              My Bookings
+            </button>
+            <button 
+              onClick={handleLogout} 
+              className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition"
+            >
+              Logout
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSearch} className="flex gap-4">
@@ -80,7 +108,11 @@ export default function Dashboard() {
               <p className="text-slate-600 mb-4">📅 {new Date(event.date).toLocaleDateString()}</p>
               <div className="flex justify-between items-center pt-4 border-t border-slate-100">
                 <span className="text-2xl font-bold text-blue-600">₹{event.price}</span>
-                <button className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-slate-300 disabled:cursor-not-allowed" disabled={event.seats === 0}>
+                <button 
+                  onClick={() => setSelectedEvent(event)}
+                  className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-slate-300 disabled:cursor-not-allowed" 
+                  disabled={event.seats === 0}
+                >
                   {event.seats > 0 ? 'Book Now' : 'Sold Out'}
                 </button>
               </div>
@@ -92,6 +124,14 @@ export default function Dashboard() {
           <p className="text-center text-slate-500 text-lg">No events found.</p>
         )}
       </div>
+
+      {selectedEvent && (
+        <BookingModal 
+          event={selectedEvent} 
+          onClose={() => setSelectedEvent(null)} 
+          onSuccess={refreshEvents}
+        />
+      )}
     </div>
   );
 }

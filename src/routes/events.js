@@ -9,7 +9,6 @@ const isAdmin = (req, res, next) => {
   
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
-    // For now, we assume admin@test.com is admin. In production, use roles table.
     if (decoded.email !== 'admin@test.com') {
       return res.status(403).json({ error: 'Admin access required' });
     }
@@ -33,6 +32,66 @@ router.post('/', isAdmin, async (req, res) => {
 
     const event = await Event.create({ name, venue, category, date, price, seats, eventCode });
     res.status(201).json(event);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/events - List All Upcoming Events
+router.get('/', async (req, res) => {
+  try {
+    const events = await Event.findAll({
+      where: { date: { [require('sequelize').Op.gte]: new Date() } },
+      order: [['date', 'ASC']]
+    });
+    res.json(events);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/events/search - Search Events
+router.get('/search', async (req, res) => {
+  try {
+    const { category, name, minPrice, maxPrice } = req.query;
+    const whereClause = {};
+    
+    if (category) whereClause.category = category;
+    if (name) whereClause.name = { [require('sequelize').Op.iLike]: `%${name}%` };
+    if (minPrice || maxPrice) {
+      whereClause.price = {};
+      if (minPrice) whereClause.price[require('sequelize').Op.gte] = minPrice;
+      if (maxPrice) whereClause.price[require('sequelize').Op.lte] = maxPrice;
+    }
+
+    const events = await Event.findAll({ where: whereClause });
+    res.json(events);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PUT /api/events/:id - Update Event (Admin Only)
+router.put('/:id', isAdmin, async (req, res) => {
+  try {
+    const event = await Event.findByPk(req.params.id);
+    if (!event) return res.status(404).json({ error: 'Event not found' });
+
+    await event.update(req.body);
+    res.json(event);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE /api/events/:id - Delete Event (Admin Only)
+router.delete('/:id', isAdmin, async (req, res) => {
+  try {
+    const event = await Event.findByPk(req.params.id);
+    if (!event) return res.status(404).json({ error: 'Event not found' });
+
+    await event.destroy();
+    res.json({ message: 'Event deleted successfully' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

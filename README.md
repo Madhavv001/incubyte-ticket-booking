@@ -60,4 +60,15 @@ I used Qwen (AI assistant) as a collaborative tool during this assessment, follo
 The AI was extremely helpful for reviewing large amounts of code quickly and spotting inconsistencies between frontend and backend API paths. However, I did not blindly accept everything it suggested. For instance, the AI initially proposed moving files out of the src folder, which I rejected because it broke the existing require paths. I verified each suggestion by running the server and tests locally before committing. Overall, AI accelerated the debugging and boilerplate part, while I retained ownership of the architecture decisions, TDD flow, and business rule implementation.
 
 ## Screenshots
-(Add screenshots of Dashboard, Booking Modal, My Bookings, Admin Panel here)
+
+### Dashboard - Upcoming Events
+![Dashboard](photo1.jpg)
+
+### Booking Modal
+![Booking Modal](photo2.jpg)
+
+### My Bookings
+![My Bookings](photo3.jpg)
+
+### Admin Panel
+![Admin Panel](photo4.jpg)

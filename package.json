@@ -1,10 +1,12 @@
 {
   "name": "incubyte-ticket-booking",
   "version": "1.0.0",
-  "description": "",
+  "description": "Event Ticket Booking System - Incubyte Assessment",
   "main": "index.js",
   "scripts": {
-    "test": "jest --forceExit --detectOpenHandles"
+    "start": "node src/index.js",
+    "test": "jest --forceExit --detectOpenHandles",
+    "seed": "node seed.js"
   },
   "keywords": [],
   "author": "",

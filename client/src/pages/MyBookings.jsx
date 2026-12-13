@@ -31,16 +31,31 @@ export default function MyBookings() {
     if (!window.confirm('Are you sure you want to cancel this booking?')) return;
     
     try {
+      // Backend ka exact URL
       const res = await fetch(`http://localhost:3000/api/bookings/${bookingId}/cancel`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { 
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}` 
+        }
       });
       
-      if (!res.ok) throw new Error('Failed to cancel booking');
+      // HTML error se bachne ke liye safe parsing
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error('Server error. Please check if backend is running on port 3000.');
+      }
+
+      if (!res.ok) throw new Error(data.error || 'Failed to cancel booking');
       
+      // UI update karna
       setBookings(prev => prev.map(b => 
         b.id === bookingId ? { ...b, status: 'cancelled' } : b
       ));
+      alert('Booking cancelled successfully!');
     } catch (err) {
       alert(err.message);
     }

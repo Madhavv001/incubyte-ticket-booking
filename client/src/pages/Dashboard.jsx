@@ -1,14 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BookingModal from '../components/BookingModal';
+import AdminPanel from '../components/AdminPanel';
 
 export default function Dashboard() {
   const [events, setEvents] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [showAdmin, setShowAdmin] = useState(false);
   const navigate = useNavigate();
   const token = localStorage.getItem('token');
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const isAdmin = user.role === 'admin';
 
   useEffect(() => {
     if (!token) return navigate('/login');
@@ -69,10 +73,17 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-slate-50 p-8">
       <div className="max-w-6xl mx-auto space-y-8">
-        {/* Updated Header with My Bookings Button */}
         <div className="flex justify-between items-center gap-4">
           <h1 className="text-3xl font-bold text-slate-800">Upcoming Events</h1>
           <div className="flex gap-3">
+            {isAdmin && (
+              <button 
+                onClick={() => setShowAdmin(!showAdmin)} 
+                className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition"
+              >
+                {showAdmin ? 'Hide Admin' : 'Admin Panel'}
+              </button>
+            )}
             <button 
               onClick={() => navigate('/my-bookings')} 
               className="bg-slate-700 text-white px-4 py-2 rounded-lg hover:bg-slate-800 transition"
@@ -87,6 +98,10 @@ export default function Dashboard() {
             </button>
           </div>
         </div>
+
+        {isAdmin && showAdmin && (
+          <AdminPanel onEventCreated={refreshEvents} token={token} />
+        )}
 
         <form onSubmit={handleSearch} className="flex gap-4">
           <input 
@@ -111,9 +126,9 @@ export default function Dashboard() {
                 <button 
                   onClick={() => setSelectedEvent(event)}
                   className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-slate-300 disabled:cursor-not-allowed" 
-                  disabled={event.seats === 0}
+                  disabled={event.seats === 0 || new Date(event.date) < new Date()}
                 >
-                  {event.seats > 0 ? 'Book Now' : 'Sold Out'}
+                  {event.seats === 0 ? 'Sold Out' : new Date(event.date) < new Date() ? 'Ended' : 'Book Now'}
                 </button>
               </div>
             </div>

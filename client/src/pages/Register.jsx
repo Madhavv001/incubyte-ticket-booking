@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 
 export default function Register() {
   const [name, setName] = useState('');
@@ -37,7 +37,7 @@ export default function Register() {
         <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" required />
         <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" required />
         <button type="submit" className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition font-medium">Register</button>
-        <p className="text-center text-sm text-slate-600">Already have an account? <a href="/login" className="text-blue-600 font-medium">Sign In</a></p>
+        <p className="text-center text-sm text-slate-600">Already have an account? <Link to="/login" className="text-blue-600 font-medium">Sign In</Link></p>
       </form>
     </div>
   );

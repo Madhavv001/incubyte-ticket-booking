@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-// POST /api/auth/register
+// POST /api/auth/register - Naya user register karna
 router.post('/register', async (req, res) => {
   try {
     const { email, password, name } = req.body;
@@ -21,14 +21,14 @@ router.post('/register', async (req, res) => {
     
     res.status(201).json({ 
       token, 
-      user: { id: user.id, name: user.name, email: user.email } 
+      user: { id: user.id, name: user.name, email: user.email, role: user.role } 
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// POST /api/auth/login
+// POST /api/auth/login - User login karna
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -47,7 +47,7 @@ router.post('/login', async (req, res) => {
     
     res.json({ 
       token, 
-      user: { id: user.id, name: user.name, email: user.email } 
+      user: { id: user.id, name: user.name, email: user.email, role: user.role } 
     });
   } catch (err) {
     res.status(500).json({ error: err.message });

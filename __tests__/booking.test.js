@@ -1,18 +1,19 @@
-const request = require('supertest');
-const app = require('../src/app'); // Adjust path if needed: '../app'
-const sequelize = require('../src/config/db'); // Adjust path if needed: '../config/db'
-const User = require('../src/models/User'); // Adjust path if needed: '../models/User'
-const Event = require('../src/models/Event'); // Adjust path if needed: '../models/Event'
-const bcrypt = require('bcryptjs'); // Add this for safe password creation
+// Purani lines ko hata de, ye paste kar de:
+const app = require('../src/app');
+const sequelize = require('../src/config/db');
+const User = require('../src/models/User');
+const Event = require('../src/models/Event');
+const Event = require('../src/models/Event');
+const Booking = require('../models/Booking');
+const bcrypt = require('bcryptjs');
 
 let adminToken;
 let eventId;
 
 beforeAll(async () => {
-  // Wait for DB to be fully ready
   await sequelize.sync({ force: true });
   
-  // Create admin with hashed password manually to avoid model hook issues
+  // Admin user banana with hashed password
   const hashedPassword = await bcrypt.hash('Test123!', 10);
   const admin = await User.create({
     name: 'Test Admin',
@@ -21,7 +22,7 @@ beforeAll(async () => {
     role: 'admin'
   });
   
-  // Login to get valid token
+  // Login karke token lena
   const loginRes = await request(app)
     .post('/api/auth/login')
     .send({ email: 'test@admin.com', password: 'Test123!' });
@@ -31,7 +32,7 @@ beforeAll(async () => {
   }
   adminToken = loginRes.body.token;
   
-  // Create test event
+  // Test event create karna
   const eventRes = await request(app)
     .post('/api/events')
     .set('Authorization', `Bearer ${adminToken}`)
@@ -49,6 +50,11 @@ beforeAll(async () => {
     throw new Error('Event creation failed: ' + JSON.stringify(eventRes.body));
   }
   eventId = eventRes.body.id;
+});
+
+afterEach(async () => {
+  await Booking.destroy({ where: {} });
+  await Event.destroy({ where: {} });
 });
 
 afterAll(async () => {

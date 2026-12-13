@@ -1,24 +1,10 @@
 const router = require('express').Router();
-const jwt = require('jsonwebtoken');
 const { Op } = require('sequelize');
 const Event = require('../models/Event');
 const Booking = require('../models/Booking');
+const { isAdmin, getUserFromToken } = require('../middleware/auth');
 
-// Simplified Auth Middleware
-const isAdmin = (req, res, next) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  if (!token) return res.status(401).json({ error: 'No token provided' });
-  
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
-    req.user = decoded; 
-    next();
-  } catch (err) {
-    return res.status(401).json({ error: 'Invalid token' });
-  }
-};
-
-// POST /api/events - Create Event
+// POST /api/events - Naya event add karna (sirf admin)
 router.post('/', isAdmin, async (req, res) => {
   try {
     const { name, venue, category, date, price, seats, eventCode } = req.body;
@@ -34,7 +20,7 @@ router.post('/', isAdmin, async (req, res) => {
   }
 });
 
-// GET /api/events - List All Upcoming Events
+// GET /api/events - Saare upcoming events dikhana
 router.get('/', async (req, res) => {
   try {
     const events = await Event.findAll({
@@ -47,13 +33,13 @@ router.get('/', async (req, res) => {
   }
 });
 
-// GET /api/events/search - Search Events
+// GET /api/events/search - Events search karna
 router.get('/search', async (req, res) => {
   try {
     const { category, name, minPrice, maxPrice } = req.query;
     const whereClause = {};
     if (category) whereClause.category = category;
-    if (name) whereClause.name = { [Op.iLike]: `%${name}%` };
+    if (name) whereClause.name = { [Op.like]: `%${name}%` }; // SQLite ke liye Op.like use kiya
     if (minPrice || maxPrice) {
       whereClause.price = {};
       if (minPrice) whereClause.price[Op.gte] = minPrice;
@@ -66,7 +52,7 @@ router.get('/search', async (req, res) => {
   }
 });
 
-// PUT /api/events/:id - Update Event
+// PUT /api/events/:id - Event update karna (sirf admin)
 router.put('/:id', isAdmin, async (req, res) => {
   try {
     const event = await Event.findByPk(req.params.id);
@@ -78,7 +64,7 @@ router.put('/:id', isAdmin, async (req, res) => {
   }
 });
 
-// DELETE /api/events/:id - Delete Event
+// DELETE /api/events/:id - Event delete karna (sirf admin)
 router.delete('/:id', isAdmin, async (req, res) => {
   try {
     const event = await Event.findByPk(req.params.id);
@@ -90,7 +76,7 @@ router.delete('/:id', isAdmin, async (req, res) => {
   }
 });
 
-// ✅ NEW: POST /api/events/:id/add-seats - Add Seats (Admin Only)
+// POST /api/events/:id/add-seats - Seats add karna (sirf admin)
 router.post('/:id/add-seats', isAdmin, async (req, res) => {
   try {
     const event = await Event.findByPk(req.params.id);
@@ -108,15 +94,13 @@ router.post('/:id/add-seats', isAdmin, async (req, res) => {
   }
 });
 
-// POST /api/events/:id/book - Book Tickets
+// POST /api/events/:id/book - Tickets book karna
 router.post('/:id/book', async (req, res) => {
   try {
-    const token = req.headers.authorization?.split(' ')[1];
-    if (!token) return res.status(401).json({ error: 'Authentication required' });
+    const user = getUserFromToken(req);
+    if (!user) return res.status(401).json({ error: 'Authentication required' });
     
-    const user = jwt.verify(token, process.env.JWT_SECRET || 'secret');
     const event = await Event.findByPk(req.params.id);
-    
     if (!event) return res.status(404).json({ error: 'Event not found' });
     if (new Date(event.date) < new Date()) return res.status(400).json({ error: 'Cannot book past events' });
 
